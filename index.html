@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Clipculture – Booking</title>
+<style>
+    body {
+        margin: 0;
+        background: #0d0f18;
+        font-family: system-ui, sans-serif;
+        color: white;
+    }
+    .container {
+        max-width: 520px;
+        margin: auto;
+        padding: 24px;
+    }
+    h1 span { color: #ff7a00; }
+    select, input {
+        width: 100%;
+        padding: 14px;
+        margin: 8px 0 16px;
+        border-radius: 12px;
+        border: none;
+        background: #1a1d2b;
+        color: white;
+        font-size: 16px;
+    }
+    .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+        font-size: 16px;
+    }
+    button {
+        width: 100%;
+        padding: 18px;
+        border-radius: 14px;
+        border: none;
+        font-size: 20px;
+        font-weight: 600;
+        background: #ff7a00;
+        color: #0d0f18;
+        margin-top: 10px;
+    }
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h1>CLIPCULTURE<br><span>Sam Zuluaga</span></h1>
+    <p>Professional barber services in Brisbane.</p>
+
+    <!-- DATE -->
+    <label>Preferred date</label>
+    <input type="date" id="dateInput" />
+
+    <!-- TIME -->
+    <label>Time</label>
+    <select id="timeInput"></select>
+
+    <!-- SERVICE -->
+    <label>Choose a service</label>
+    <select id="serviceSelect">
+        <option value="zero" data-min="40" data-price="45">Zero · Skin fade — 40 min ($45)</option>
+        <option value="haircut" data-min="30" data-price="40">Haircut — 30 min ($40)</option>
+        <option value="sf_beard" data-min="60" data-price="60">Skin fade + beard trim — 1 h ($60)</option>
+        <option value="hc_beard" data-min="50" data-price="50">Haircut + beard trim — 50 min ($50)</option>
+        <option value="buzz" data-min="20" data-price="30">Buzz cut — 20 min ($30)</option>
+        <option value="buzz_zero" data-min="30" data-price="40">Buzz cut zero · skin fade — 30 min ($40)</option>
+        <option value="restyle" data-min="45" data-price="45">Restyle — 45 min ($45)</option>
+        <option value="beard" data-min="20" data-price="25">Beard trim — 20 min ($25)</option>
+        <option value="kids" data-min="30" data-price="35">Kids cut — 30 min ($35)</option>
+    </select>
+
+    <!-- WAXING ALWAYS CLICKABLE -->
+    <div class="checkbox-row">
+        <input type="checkbox" id="waxing" />
+        <label for="waxing">Ears & nose waxing (+5 min, +$5)</label>
+    </div>
+
+    <!-- NAME -->
+    <label>Your name</label>
+    <input id="nameInput" placeholder="John Smith" />
+
+    <!-- PHONE -->
+    <label>Phone number</label>
+    <input id="phoneInput" placeholder="04..." />
+
+    <!-- SUMMARY -->
+    <p id="summary">Approx. time — 0 min · Total $0</p>
+
+    <button onclick="submitBooking()">BOOK NOW</button>
+</div>
+
+<script>
+/* ---------- TIME SLOT SYSTEM ---------- */
+const timeInput = document.getElementById("timeInput");
+const dateInput = document.getElementById("dateInput");
+
+const schedule = {
+    1: [], // Monday closed
+    2: ["18:00", "18:15", "18:30", "18:45", "19:00", "19:15", "19:30", "19:45", "20:00", "20:15", "20:30", "20:45", "21:00", "21:15", "21:30", "21:45", "22:00"],
+    3: ["18:00","18:15","18:30","18:45","19:00","19:15","19:30","19:45","20:00","20:15","20:30","20:45","21:00","21:15","21:30","21:45","22:00"],
+    4: ["21:00","21:15","21:30","21:45","22:00","22:15","22:30","22:45","23:00"],
+    5: generateTimes("09:00","22:00"),
+    6: ["17:30","17:45","18:00","18:15","18:30","18:45","19:00","19:15","19:30","19:45","20:00","20:15","20:30","20:45","21:00","21:15","21:30","21:45","22:00","22:15","22:30","22:45","23:00"],
+    0: ["17:00","17:15","17:30","17:45","18:00","18:15","18:30","18:45","19:00"]
+};
+
+function generateTimes(start, end) {
+    let times = [];
+    let [h, m] = start.split(":").map(Number);
+    let [eh, em] = end.split(":").map(Number);
+    while (h < eh || (h === eh && m <= em)) {
+        times.push(
+            h.toString().padStart(2,"0") + ":" + m.toString().padStart(2,"0")
+        );
+        m += 15;
+        if (m >= 60) { m = 0; h++; }
+    }
+    return times;
+}
+
+dateInput.addEventListener("change", () => {
+    let d = new Date(dateInput.value);
+    let day = d.getDay();
+    timeInput.innerHTML = "";
+    schedule[day].forEach(t => {
+        let opt = document.createElement("option");
+        opt.value = t; 
+        opt.textContent = formatTime(t);
+        timeInput.appendChild(opt);
+    });
+});
+
+function formatTime(t){
+    let [h,m] = t.split(":").map(Number);
+    let ampm = h>=12 ? "PM":"AM";
+    h = (h%12) || 12;
+    return `${h}:${m.toString().padStart(2,"0")} ${ampm}`;
+}
+
+/* ---------- SERVICE + WAXING PRICE/TIME ---------- */
+const serviceSelect = document.getElementById("serviceSelect");
+const waxing = document.getElementById("waxing");
+const summary = document.getElementById("summary");
+
+function updateSummary(){
+    let option = serviceSelect.selectedOptions[0];
+    let baseMin = Number(option.dataset.min);
+    let basePrice = Number(option.dataset.price);
+
+    if (waxing.checked){
+        baseMin += 5;
+        basePrice += 5;
+    }
+    summary.textContent = `Approx. time — ${baseMin} min · Total $${basePrice}`;
+}
+
+serviceSelect.onchange = updateSummary;
+waxing.onchange = updateSummary;
+
+/* ---------- SUBMIT ---------- */
+function submitBooking(){
+    alert("Booking submitted 👌 (demo)");
+}
+</script>
+
+</body>
+</html>
